@@ -258,11 +258,25 @@ const applicationMenu = createApplicationMenu({
   getWindow: () => createMainWindow(),
   closeBrowserTab: (host) => browserPanel?.closeFocusedBrowserTab(host) ?? false,
   // Read when the menu is installed, after the launch's debug port is known.
-  helpDebugItems: () => remoteDebugMenuItems({
+  helpDebugItems: () => [
+    ...(process.env.OPENWORK_CITYOS_ENGINEERING === "1" && !app.isPackaged ? [{
+      label: "CityOS Engineering",
+      accelerator: "CommandOrControl+Alt+E",
+      click: () => runDetachedTask("open engineering", async () => {
+        try {
+          const { openEngineering } = await import("../.electron-runtime/cityos/desktop.mjs");
+          await openEngineering({ app, BrowserWindow, ipcMain, shell, clipboard, engineInfo: () => runtimeManager.engineInfo() });
+        } catch {
+          dialog.showErrorBox("CityOS Engineering", "The local integration is unavailable.");
+        }
+      }),
+    }, { type: "separator" }] : []),
+    ...remoteDebugMenuItems({
     packaged: app.isPackaged,
     port: remoteDebugPort,
     restart: (debugging) => runDetachedTask("restart for debugging from menu", () => restartForDebugging(debugging)),
-  }),
+    }),
+  ],
 });
 
 let browserPanel = null;
